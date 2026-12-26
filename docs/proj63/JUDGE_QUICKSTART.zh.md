@@ -69,13 +69,15 @@ python3 -IB evidence/proj63/arm64-kunpeng/verify.py --all
 
 ## 向下追溯
 
-下列命令均从对应工程根目录执行。若需回放完整启动记录，先按[恢复指南](../精简版复核.md)取得完整研究工程。恢复后离线回放建议另留 2 GiB 临时空间。
+下列命令均从对应工程根目录执行。按[恢复指南](../精简版复核.md)另建历史工程后，建议再留 2 GiB 临时空间。实验室另存的镜像与原始运行目录不在 Git 中。第四阶段材料请在参赛版复核。
 
 | 材料 | 命令 | 用途 |
 | --- | --- | --- |
 | 参赛版 | `python3 -IB scripts/review_release.py` | 核对配置、预约窗口、控制决策与四项代价。正值表示数值增加。 |
 | 参赛版 | `python3 -IB tests/proj63/latency16/review/from_git.py` | 复算六项原生锁等待 P99。正的降幅表示等待缩短。 |
 | 参赛版 | `python3 -IB kernel/patches/stage3/prepare.py --input review` | 检查 R 基础补丁。构建 Q 还须按[构建说明](../../kernel/patches/stage3/Q.md)应用 `first4.patch`。 |
+| 参赛版 | `python3 -IB evidence/proj63/2026-12-26-stage4/verify.py` | 从归档核对逐读者服务、SPIN 授予、KCSAN 和补测。 |
+| 完整工程 | `make verify-proj63` | 复核锁层、六项时延和八组协同消融。 |
 | 完整工程 | `python3 -B tests/proj63/kernadapt-cooperation/show.py trace` | 查看 K4 第 0 轮调度事件。 |
 | 完整工程 | `make verify-control-continuous` | 回放 98 个区组，含 14 个预检区组和 84 个正式区组，复核计时、决策、配对与回退。 |
 

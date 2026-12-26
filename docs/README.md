@@ -42,24 +42,24 @@ Q 的[构建与回退](../kernel/patches/stage3/Q.md)使用独立补丁顺序。
 
 ## 按需获取实验材料
 
-以下完整检出和按需检出适用于 GitHub 研究工程。只复核当前 GitLab 参赛版，按[离线复核指南](精简版复核.md)操作即可。
+当前分支交付精简参赛版。直接在 Linux 或 WSL 中运行 `make review` 即可复算六项原生锁时延、核对写者预约与调度结果，并验证[第四阶段证据](../evidence/proj63/2026-12-26-stage4/README.md)。[复核范围与依赖](复核入口与证据范围.md)列出各项所需材料。
 
-完整检出保留正式版的 111 个证据目录，并新增鲲鹏 ARM64 专项目录，单独存放三批功能记录。从参赛仓库取得源码包后可按[离线说明](复核入口与证据范围.md)复核表格和六项时延。需要 Git 历史的验收请按[恢复指南](精简版复核.md)操作。在 Linux 或 WSL 中运行下列命令可创建轻量工作区。Git 按需下载文件，源码、测试、文档、六项时延原始记录、八组协同实验、连续控制、Q 的验收数据和 ARM64 功能记录均在其中。
+要重放八组消融或连续控制的逐次记录，请在参赛版根目录执行以下命令。需要网络和约 8 GiB 空间，输出目录须尚不存在。已有完整离线包时可按[恢复指南](精简版复核.md#恢复完整工程)操作。
 
 ```bash
-git clone --filter=blob:none --single-branch --no-checkout https://github.com/zjy-0828/proj63-KernAdapt-PI.git KernAdapt-PI
-cd KernAdapt-PI
-git show HEAD:envr/review.sparse | git sparse-checkout set --no-cone --stdin
-git checkout
+python3 -IB scripts/restore_full.py --github ../KernAdapt-full
+cd ../KernAdapt-full
+make verify-proj63
+make verify-control-continuous
 ```
 
-[检出规则](../envr/review.sparse)只跳过部分历史归档。完整检出可重放早期实验、检查全量清单或执行完整导出。轻量 Git 工作区可联网运行 `git sparse-checkout disable` 补齐。ZIP 不带 Git 历史，补档时直接获取完整源码包。
+恢复工具单独检出历史工程 `9c2e6b4`。当前分支取消稀疏检出仍只能取得该分支中的文件。12 月 26 日的增强补丁和补测数据请在原参赛目录复核。逐项比对原始二进制与内核镜像还需实验室另存的运行目录。
 
 | 材料 | 复核范围 |
 | --- | --- |
 | [早期 103 批目录账](../evidence/proj63/2026-12-15-p0/facts/archive-103.md) | 按历史提交 `2b35893` 登记，包含 12 月 6 日至 10 日的 102 批记录及 12 月 12 日的 [Mixed 11](proj63/MIXED11_REPRODUCE.md)。各批沿用当时的输入和判据。 |
 | [写者进展调试摘要](../evidence/proj63/2026-12-06-rwsem-writer-progress/debug-replay.txt) · [历史复核](../evidence/proj63/2026-12-15-p0/facts/history/README.md) · [KVM 启动索引](../evidence/proj63/2026-12-16-kvm/index.json) | 调试摘要为后续补录。历史复核与启动索引分别记录早期测量及运行环境。 |
-| [原生锁对照](../evidence/proj63/2026-12-16-latency/README.md) · [LockCoop](../evidence/proj63/2026-12-18-kernadapt-cooperation/README.md) | 核对锁层时延及八组协同实验。完整检出另含[中止批次](../evidence/proj63/2026-12-18-kernadapt-cooperation/first-run/README.md)、[中断现场](../evidence/proj63/2026-12-18-kernadapt-cooperation/wip/README.md)和[分段控制](proj63/kernadapt-cooperation/holdout.md)的原始包。 |
+| [原生锁对照](../evidence/proj63/2026-12-16-latency/README.md) · [LockCoop](../evidence/proj63/2026-12-18-kernadapt-cooperation/README.md) | 核对锁层时延及八组协同实验。恢复出的历史工程另含[中止批次](../evidence/proj63/2026-12-18-kernadapt-cooperation/first-run/README.md)、[中断现场](../evidence/proj63/2026-12-18-kernadapt-cooperation/wip/README.md)和[分段控制](proj63/kernadapt-cooperation/holdout.md)的原始包。 |
 | [连续控制](proj63/kernadapt-cooperation/continuous-replay.md) · [双槽对照 R](../evidence/proj63/2026-12-20-stage3/README.md) · [写者预约 Q](../evidence/proj63/2026-12-20-final/Q.md) | 分别核对策略回退、低优先级写者服务与性能代价。 |
 
 ## 成员、工具与来源

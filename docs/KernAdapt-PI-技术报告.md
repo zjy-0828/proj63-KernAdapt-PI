@@ -744,9 +744,9 @@ python3 -IB tests/proj63/latency16/review/from_git.py --case 18
 
 **完整工程。** [固定工作量复算程序](../tests/proj63/latency16/review/fixed.py)另需 `acceptance/fixed/` 目录下与[清单](../evidence/proj63/2026-12-16-latency/acceptance/fixed/SHA256SUMS)对应的 `requests.csv.gz` 和 `serial.jsonl.gz`。两份摘录未随参赛精简版提供，与六项对照的 `portable/` 数据不能互换。完整输入的恢复方式见[工程恢复指南](精简版复核.md)。
 
-保留原始二进制、镜像和完整串口的工作区可运行 `bash tests/proj63/latency16/accept.sh six`。[独立核验程序](../tests/proj63/latency16/review/six.py)读取启动身份、工作量、时钟间隔和各角色的时间戳。原实验回放覆盖 126 次启动、252 个场景与启动组合，[5,454 项核对](../evidence/proj63/2026-12-16-latency/acceptance/six/six-review.txt)未发现差异。
+仅当实验室工作区另备 `results/dec16/` 下的计划文件、原始二进制、镜像和完整串口，并允许使用逻辑 CPU 30 时，才可运行 `bash tests/proj63/latency16/accept.sh six`。[独立核验程序](../tests/proj63/latency16/review/six.py)读取启动身份、工作量、时钟间隔和各角色的时间戳。原实验回放覆盖 126 次启动、252 个场景与启动组合，[5,454 项核对](../evidence/proj63/2026-12-16-latency/acceptance/six/six-review.txt)未发现差异。
 
-**完整工程 · 二进制、镜像与串口回放**
+**实验室原始工作区 · 二进制、镜像与串口回放**
 
 ![完整实验工程从二进制、镜像和串口回放的结果](../evidence/proj63/2026-12-16-latency/acceptance/six-replay.png)
 
@@ -856,12 +856,20 @@ Compact review passed. Full raw replay and Git provenance require the full check
 
 [内核补丁](../kernel/patches/README.md)和[配置目录](../kernel/configs/README.md)给出构建输入。复现默认 Q 时按第 10.2 节选取两份补丁。复现 RC1 的 0001–0005 扩展时还需 Linux 6.18 源码、静态 BusyBox、KVM 和 QEMU，设置 `LINUX_TAR` 与 `QEMU_ROOT`，按[补丁顺序](../kernel/patches/stage4-scoped/series.sha256)构建。增强候选另在 RC1 后叠加 [0006 与 0007](../kernel/patches/stage4-enhanced/README.md)。
 
-需要逐次启动记录和 Git 历史时，先按[恢复指南](精简版复核.md)取得完整研究工程，再从恢复出的根目录执行以下命令，分别检查调度控制与原生锁六项归档。
+在**当前参赛版**根目录直接复算六项原生锁时延。
 
 ```bash
-make verify-control-continuous
-bash tests/proj63/latency16/accept.sh six
+python3 -IB tests/proj63/latency16/review/from_git.py
 ```
+
+如需核对历史协同原件，按[恢复指南](精简版复核.md#恢复完整工程)另建工作区，进入**历史工程** `9c2e6b4` 的根目录后执行以下命令。
+
+```bash
+make verify-proj63
+make verify-control-continuous
+```
+
+历史工程可重放八组消融和 98 个连续控制区组。原实验的镜像、计划文件和完整串口保存在实验室的 `results/dec16/`，公开复算无需这些原件。12 月 26 日的补测使用参赛版中的精简证据。
 
 Q 专项原始包由团队另行保存，参赛仓库内可直接核对[逐窗口数据](data/q-windows.csv)。重新测量请按[实验环境说明](../evidence/proj63/2026-12-16-latency/reproduce.md)准备 Linux 6.18、KVM 和独占计时资源，另存新批次及其配对结果。
 

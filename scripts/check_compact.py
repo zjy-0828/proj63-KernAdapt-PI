@@ -21,8 +21,27 @@ def run(*args):
 def py(*args):
     run(sys.executable, '-IB', *args)
 
+def check_rc1(folder, covered):
+    """Check the original series separately, even if a patch drops out of the snapshot."""
+    entries = (folder / 'series.sha256').read_text(encoding='utf8').splitlines()
+    if len(entries) != 5:
+        raise SystemExit('Expected the five original RC1 patches')
+    for order, line in enumerate(entries, 1):
+        digest, name = line.split('  ', 1)
+        if (Path(name).name != name or not name.startswith(f'{order:04d}-')
+                or not name.endswith('.patch')):
+            raise SystemExit('Unexpected RC1 patch order: ' + name)
+        path = folder / name
+        if not path.is_file() or path.is_symlink():
+            raise SystemExit('Missing RC1 patch: ' + name)
+        if name not in covered:
+            raise SystemExit('RC1 patch missing from compact.sha256: ' + name)
+        if sha256(path.read_bytes()).hexdigest() != digest:
+            raise SystemExit('RC1 series hash mismatch: ' + name)
+
+
 def checksum():
-    count = 0
+    names = set()
     links = 0
     executable = 0
     with (ROOT/'docs/compact.sha256').open(encoding='utf8') as manifest:
@@ -41,10 +60,19 @@ def checksum():
                 raise SystemExit('Hash mismatch: '+name)
             links += int(p.is_symlink())
             executable += int(not p.is_symlink() and bool(p.stat().st_mode & 0o111))
-            count += 1
-    if links != 14 or executable != 166:
+            if name in names:
+                raise SystemExit('Duplicate snapshot entry: ' + name)
+            names.add(name)
+    rc = Path('kernel/patches/stage4-scoped')
+    check_rc1(ROOT / rc, {Path(n).name for n in names if Path(n).parent == rc})
+    if links != 14 or executable != 174:
         raise SystemExit('File modes changed. Extract under Linux/WSL with symlinks and executable bits preserved.')
-    print('Checked',count,'snapshot files',flush=True)
+    if (ROOT / '.git').exists():
+        tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT, env=ENV)
+        expected = set(tracked.decode('utf8').rstrip('\0').split('\0')) - {'docs/compact.sha256'}
+        if names != expected:
+            raise SystemExit('Snapshot differs from Git index: ' + repr(sorted(names ^ expected)))
+    print('Checked', len(names), 'snapshot files and the original RC1 series', flush=True)
 
 def tables():
     with tempfile.TemporaryDirectory() as temp:
@@ -78,7 +106,7 @@ def main():
     run(sys.executable,'-B','-S','tests/proj63/judge/pi.py')
     run('make','test-proj63-judge')
     tables()
-    print('Compact review passed. Full raw replay and Git provenance require the full checkout.')
+    print('Compact review passed. See docs/精简版复核.md for historical checks and separate lab inputs.')
 
 if __name__=='__main__':
     main()

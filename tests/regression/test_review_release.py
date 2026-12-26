@@ -12,9 +12,29 @@ ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("review", ROOT / "scripts/review_release.py")
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
+compact_spec = importlib.util.spec_from_file_location("compact", ROOT / "scripts/check_compact.py")
+compact = importlib.util.module_from_spec(compact_spec)
+compact_spec.loader.exec_module(compact)
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_rc1_requires_all_five_patches(self):
+        source = ROOT / "kernel/patches/stage4-scoped"
+        missing = "0004-task-spin.patch"
+        covered = {p.name for p in source.glob("*.patch")}
+        compact.check_rc1(source, covered)
+        with self.assertRaisesRegex(SystemExit, r"missing from compact.*0004-task-spin"):
+            compact.check_rc1(source, covered - {missing})
+        with TemporaryDirectory() as temp:
+            copy = Path(temp)
+            for name in (covered - {missing}) | {"series.sha256"}:
+                (copy / name).write_bytes((source / name).read_bytes())
+            with self.assertRaisesRegex(SystemExit, r"Missing RC1 patch: 0004-task-spin"):
+                compact.check_rc1(copy, covered)
+            (copy / missing).write_bytes(b"incomplete patch")
+            with self.assertRaisesRegex(SystemExit, r"hash mismatch: 0004-task-spin"):
+                compact.check_rc1(copy, covered)
+
     def test_archive(self):
         with contextlib.redirect_stdout(io.StringIO()):
             review.main()
