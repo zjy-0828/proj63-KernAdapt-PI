@@ -1,5 +1,10 @@
 # KernAdapt-PI 更新日志
 
+## 2026-12-27　正式 Q 复现与对照
+
+- [本轮 66 次客体启动](../evidence/proj63/2026-12-27-q/README.md)包含 28 次 N/Q 主测、6 次功能启动和 32 次隔离诊断。七项等待与五类吞吐全量报告，保留计时、守护失败和 5% 门槛，性能复测 HOLD。
+- [评审速查](proj63/JUDGE_QUICKSTART.zh.md)补充版本、实现和证据对照。统一 Q 发布、调试与 UDF 功能启动入口，增加依赖预检。默认生成介质，另支持核对历史原件。更新两份报告与 25 页 4K 答辩稿，历史成绩、参赛内核和视频不变。
+
 ## 2026-12-26　多读者与公平性增强
 
 - 保留默认 Q 和 RC1。增加[公平准入与有界交接](../kernel/patches/stage4-enhanced/README.md)、[独立测试](../tests/proj63/stage4-enhanced/README.md)和两份[单独选用的 Linux 修正](../kernel/patches/stage4-upstream/README.md)。

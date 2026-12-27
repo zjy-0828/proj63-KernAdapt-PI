@@ -24,6 +24,10 @@ AI 辅助开发内核补丁、编写测试程序、构建内核、执行实验�
 
 [RC1 人工终审](proj63/stage4-hold.md#人工终审)仅覆盖当时的候选版本。
 
+## 12 月 27 日独立复核
+
+项目负责人周璟逸确定复测目标、冻结默认 Q 并要求保留负向结果和原有门槛。AI 辅助执行构建与启动、编写复核程序、整理[本轮 66 次客体启动记录](../evidence/proj63/2026-12-27-q/README.md)、验证两条 UDF 介质路径及更新参赛材料。下列确认限定于 12 月 26 日交付，未覆盖本次新增材料。
+
 ## 最终验收与交付确认
 
 **项目负责人及最终验收人　周璟逸**
@@ -49,7 +53,7 @@ AI 辅助开发内核补丁、编写测试程序、构建内核、执行实验�
 | 02　rwsem 写锁接入 | [普通写锁补丁](../kernel/patches/proj63/ordinary-rwsem-pi.patch) | 跟踪 `rwsem_note_writer` 和 `rwsem_pi_write_lock` 的写持有者身份。与李睿林负责的读者登记路径分开核对。[锁接口说明](../kernel/locking/rwsem/README.md) |
 | 03　线程态 rwlock 接口 | [线程态接入](../kernel/patches/proj63/thread-rwlock-pi.patch) · [观测接口](../kernel/patches/proj63/thread-rwlock-observe.patch) | 区分允许睡眠的显式接口与原生自旋接口。核对 [UDF 调用点](proj63/stage3/udf.md)，不把 IRQ、BH 和原子上下文纳入迁移范围。 |
 | 04　跨锁链与撤销次序 | [联合夹具](../tests/proj63/stage3/joint.c) · [早期跨锁验证](../evidence/log/mixed/docker-11/container-boot/snapshots.csv) | 对照 `edge`、`run_joint` 和两条取消链。说明高优等待退出后为何保留 59，交接后如何恢复 89。[Q 联合调试](proj63/stage3/final.md#功能与工程复核) |
-| 05　内核版本与补丁顺序 | [容器配方](../envr/docker/mixed11/Dockerfile) · [构建入口](../kernel/patches/stage3/qplain.sh) | 对齐 `2f27f501` 的 Mixed 11 和[后期 Q 构建路线](../kernel/patches/stage3/Q.md)。区分基础补丁、Q 增量和诊断镜像。 |
+| 05　内核版本与补丁顺序 | [容器配方](../envr/docker/mixed11/Dockerfile) · [功能启动](../tests/proj63/q-replay/run.sh) | 对齐 `2f27f501` 的 Mixed 11 和[后期 Q 构建路线](proj63/JUDGE_QUICKSTART.zh.md#从干净源码构建和启动-q)。区分基础补丁、Q 增量和诊断镜像。 |
 | 06　批次决策与执行边界 | [lock_batch.py](../src/agent/lock_batch.py) · [架构图](img/architecture/proj63.svg) | 按 `select`、`decision`、`preflight` 核对画像、策略清单和执行前条件，明确控制器只改变下一次启动的策略。[连续控制](proj63/kernadapt-cooperation/continuous.md) |
 | 07　集成与竞赛展示 | [本届技术报告](KernAdapt-PI-技术报告.md) · [演示稿](演示/KernAdapt-PI-答辩PPT.pptx) | 统一三层架构、模块名称、受测版本及数据基线。区分原生锁六项、FIFO 调度实验和 Q 压力窗口。[组件来源](原作与本届增量说明.md) |
 | 08　版本发布与社区沟通 | [社区投稿](社区投稿.md) · [署名说明](NOTICE.md) | 核对版本身份、变更范围和发布入口。Jingyi Zhou 署名提交的独立 futex 自测试已有公开邮件归档。投稿范围与锁层主线状态分列。 |

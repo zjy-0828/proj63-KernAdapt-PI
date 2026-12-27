@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1444" height="471" viewBox="0 0 481.28 157" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" role="img" aria-labelledby="ttl">
+<title id="ttl">场景 20 首个正式配对的 P99 请求。原生锁两读者工作重叠，Q 两读者先后工作。每组左下标注启动号与请求序号。</title>
+<rect x="0" y="0" width="481.28" height="157" rx="0" fill="#ffffff" stroke="none" stroke-width="0.6"/>
+<polyline points="0,0 481.28,0" stroke="#42546b" stroke-width="0.75" fill="none"/>
+<text x="4" y="15" text-anchor="start" font-size="10.7" fill="#101a31" font-weight="600">场景 20   双读者分别受扰</text>
+<text x="477.28" y="15" text-anchor="end" font-size="9.7" fill="#42546b" font-weight="400">距写者请求的时间  /  ms</text>
+<text x="89.0" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">0</text>
+<polyline points="89.0,37 89.0,149" stroke="#c6d1dd" stroke-width="0.52" fill="none"/>
+<text x="130.8" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">1</text>
+<polyline points="130.8,37 130.8,149" stroke="#c6d1dd" stroke-width="0.52" fill="none" stroke-dasharray="3 2"/>
+<text x="172.6" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">2</text>
+<polyline points="172.6,37 172.6,149" stroke="#c6d1dd" stroke-width="0.52" fill="none" stroke-dasharray="3 2"/>
+<text x="214.39999999999998" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">3</text>
+<polyline points="214.39999999999998,37 214.39999999999998,149" stroke="#c6d1dd" stroke-width="0.52" fill="none" stroke-dasharray="3 2"/>
+<text x="256.2" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">4</text>
+<polyline points="256.2,37 256.2,149" stroke="#c6d1dd" stroke-width="0.52" fill="none" stroke-dasharray="3 2"/>
+<text x="298.0" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">5</text>
+<polyline points="298.0,37 298.0,149" stroke="#c6d1dd" stroke-width="0.52" fill="none" stroke-dasharray="3 2"/>
+<text x="339.79999999999995" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">6</text>
+<polyline points="339.79999999999995,37 339.79999999999995,149" stroke="#c6d1dd" stroke-width="0.52" fill="none" stroke-dasharray="3 2"/>
+<text x="381.59999999999997" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">7</text>
+<polyline points="381.59999999999997,37 381.59999999999997,149" stroke="#c6d1dd" stroke-width="0.52" fill="none" stroke-dasharray="3 2"/>
+<text x="423.4" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">8</text>
+<polyline points="423.4,37 423.4,149" stroke="#c6d1dd" stroke-width="0.52" fill="none" stroke-dasharray="3 2"/>
+<text x="465.2" y="32" text-anchor="middle" font-size="9.2" fill="#42546b" font-weight="400">9</text>
+<polyline points="465.2,37 465.2,149" stroke="#c6d1dd" stroke-width="0.52" fill="none" stroke-dasharray="3 2"/>
+<text x="4" y="60" text-anchor="start" font-size="10.4" fill="#006b65" font-weight="600">N   原生锁</text>
+<text x="4" y="77" text-anchor="start" font-size="9.4" fill="#42546b" font-weight="400">05 / 597</text>
+<text x="82" y="55" text-anchor="end" font-size="9.2" fill="#006b65" font-weight="400">R0</text>
+<rect x="89.0063536" y="43" width="165.15251059999997" height="16" rx="0" fill="#006b65" stroke="none" stroke-width="0.6"/>
+<text x="171.5826089" y="54.5" text-anchor="middle" font-size="9.6" fill="#ffffff" font-weight="400">3.951 ms</text>
+<text x="82" y="76" text-anchor="end" font-size="9.2" fill="#006b65" font-weight="400">R1</text>
+<rect x="89.1085546" y="64" width="169.8881998" height="16" rx="0" fill="#25847C" stroke="none" stroke-width="0.6"/>
+<text x="174.0526545" y="75.5" text-anchor="middle" font-size="9.6" fill="#ffffff" font-weight="400">4.064 ms</text>
+<polyline points="259.074168,40 259.074168,83" stroke="#a94721" stroke-width="1.5" fill="none"/>
+<polygon points="256.374168,39 261.774168,39 259.074168,43.5" stroke="#a94721" stroke-width="0.4" fill="#a94721"/>
+<text x="268.074168" y="56" text-anchor="start" font-size="10.6" fill="#a94721" font-weight="600">写者获锁   4.069 ms</text>
+<text x="268.074168" y="76" text-anchor="start" font-size="9.8" fill="#006b65" font-weight="600">工作区间重叠</text>
+<text x="4" y="119" text-anchor="start" font-size="10.4" fill="#184d7a" font-weight="600">Q   参赛版</text>
+<text x="4" y="136" text-anchor="start" font-size="9.4" fill="#42546b" font-weight="400">06 / 927</text>
+<text x="82" y="114" text-anchor="end" font-size="9.2" fill="#184d7a" font-weight="400">R0</text>
+<rect x="89.6426332" y="102" width="176.05574799999997" height="16" rx="0" fill="#184d7a" stroke="none" stroke-width="0.6"/>
+<text x="177.67050719999997" y="113.5" text-anchor="middle" font-size="9.6" fill="#ffffff" font-weight="400">4.212 ms</text>
+<text x="82" y="135" text-anchor="end" font-size="9.2" fill="#184d7a" font-weight="400">R1</text>
+<rect x="266.4924558" y="123" width="183.38295359999995" height="16" rx="0" fill="#39688E" stroke="none" stroke-width="0.6"/>
+<text x="358.1839326" y="134.5" text-anchor="middle" font-size="9.6" fill="#ffffff" font-weight="400">4.387 ms</text>
+<polyline points="449.98446559999996,99 449.98446559999996,142" stroke="#a94721" stroke-width="1.5" fill="none"/>
+<polygon points="447.2844656,98 452.68446559999995,98 449.98446559999996,102.5" stroke="#a94721" stroke-width="0.4" fill="#a94721"/>
+<text x="440.98446559999996" y="114" text-anchor="end" font-size="10.6" fill="#a94721" font-weight="600">写者获锁   8.636 ms</text>
+<text x="94" y="135" text-anchor="start" font-size="9.8" fill="#184d7a" font-weight="600">工作区间接续</text>
+<polyline points="0,91 481.28,91" stroke="#c6d1dd" stroke-width="0.6" fill="none"/>
+<polyline points="0,157 481.28,157" stroke="#42546b" stroke-width="0.75" fill="none"/>
+</svg>

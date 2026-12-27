@@ -1,6 +1,6 @@
 # KernAdapt-PI 写者预约 Q 的验收与适用范围
 
-Q 核心代码冻结时的技术验收使用 WSL2 与 KVM，客体为 x86-64 非 RT Linux 6.18。构建步骤见[无探针复现](../../../kernel/patches/stage3/Q.md)。
+Q 核心代码冻结时的技术验收使用 WSL2 与 KVM，客体为 x86-64 非 RT Linux 6.18。构建步骤见[无探针复现](../JUDGE_QUICKSTART.zh.md#从干净源码构建和启动-q)。
 
 在同期 R、Q 各 128 个压力窗口中，低优先级写者 W2 一次也未获锁的窗口从 39 个减至 0 个。Q 仍有 107 个窗口在截止时存在未决请求，后续均已完成。下图按真实区组和窗口编号排列，数据见[逐窗口表](../../data/q-windows.csv)。
 
@@ -17,7 +17,7 @@ Q 核心代码冻结时的技术验收使用 WSL2 与 KVM，客体为 x86-64 非
 | 2662fb4d5a8eed9602e8b21b435a647a9b33491d | 在 R 上增加 first4.patch 及源码正反校验。联合短测和长稳所属提交 |
 | e798c063a664f3fd4e7804275853b18334df4656 | 补充无探针构建和诊断测试。对应最终回归。最终资料提交不改变锁实现 |
 
-构建默认 Q 时，在原版 Linux 6.18 上依次应用 `review.patch` 和 `first4.patch`。使用 [qplain.sh](../../../kernel/patches/stage3/qplain.sh) 即可完成，不加诊断钩子。等价调试路线为保留的 32 片依赖顺序再接 first4.patch，禁止把两条路线叠加。原有五份排版差异仍限未编入的历史夹具。两路都校验 R 终态，Q 再执行正向、反向、重新正向并核对源文件 SHA。Q 的 kernel/locking/rwsem.c 为 e5a242954042190bb363c00150c9e7bdfa5d1cb8ebcaf3f159b240191fb43a5e。回退时使用旧 R 内核和匹配配置、模块，或从原版新树只应用 review.patch。不要替换运行中锁布局。
+构建默认 Q 时，在原版 Linux 6.18 上依次应用 `review.patch` 和 `first4.patch`。[现行启动器](../../../tests/proj63/q-replay/run.sh)在仓外准备挂载脚本，默认生成介质，无需原始 UDF 镜像。直接运行历史脚本依赖旧目录结构。等价调试路线为保留的 32 片依赖顺序再接 first4.patch，禁止把两条路线叠加。原有五份排版差异仍限未编入的历史夹具。两路都校验 R 终态，Q 再执行正向、反向、重新正向并核对源文件 SHA。Q 的 kernel/locking/rwsem.c 为 e5a242954042190bb363c00150c9e7bdfa5d1cb8ebcaf3f159b240191fb43a5e。回退时使用旧 R 内核和匹配配置、模块，或从原版新树只应用 review.patch。不要替换运行中锁布局。
 
 ## 算法与采用条件
 

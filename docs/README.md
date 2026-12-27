@@ -4,8 +4,9 @@
 
 | 阅读目的 | 推荐材料 | 内容 |
 | :--- | :--- | :--- |
-| 了解作品 | **[作品文档 · 设计开发报告](proj63/设计开发报告.md)** · [PDF（56 页）](proj63/KernAdapt-PI-设计开发文档.pdf) | 赛题目标、实现原理与实验结论。网页版按 14 章组织，配有七段事件回放。原版 PDF 保留原有编排。 |
+| 了解作品 | **[作品文档 · 设计开发报告](proj63/设计开发报告.md)** · [PDF（59 页）](proj63/KernAdapt-PI-设计开发文档.pdf) | 赛题目标、实现原理与实验结论。网页版按 14 章组织，配有七段事件回放。PDF 附录 C 对应在线版第 11.9 节。 |
 | 核对结果 | [评审速查](proj63/JUDGE_QUICKSTART.zh.md) · [Windows 与 WSL](精简版复核.md#windows-与-wsl) | 在参赛版执行 `make review`，按实验查命令、预期结果与证据范围。 |
+| 功能与复测 | [本轮 66 次客体启动与复算](../evidence/proj63/2026-12-27-q/README.md) · [构建与回归](proj63/JUDGE_QUICKSTART.zh.md#从干净源码构建和启动-q) | 分开核对功能回归、原生锁对照、计时异常和隔离诊断。 |
 | 追踪实现 | [技术参考](KernAdapt-PI-技术报告.md) · [源码索引](源码与文档对应关系.md) | 定位三类锁、调度模块、构建配置与各项复算步骤。 |
 | 查阅旧版 | [历史实验归档](archive/proj63-Linux锁优先级传递.md) · [工程恢复](精简版复核.md#恢复完整工程) | 追溯各批次的原始构建、测量和历史命令。 |
 
@@ -28,7 +29,7 @@
 
 [代码与脚本](代码与脚本索引.md) · [构建环境](环境配置与复现.md) · [测试判据](测试与验收说明.md) · [性能代价与适用范围](已知问题与适用范围.md) · [英文索引](README.en.md)
 
-Q 的[构建与回退](../kernel/patches/stage3/Q.md)使用独立补丁顺序。原生锁、协同消融、[分段记录](proj63/kernadapt-cooperation/holdout.md)和[连续控制](proj63/kernadapt-cooperation/continuous-replay.md)均使用各批的输入，不作为 Q 复测。
+[默认 Q 的构建与启动](proj63/JUDGE_QUICKSTART.zh.md#从干净源码构建和启动-q)使用独立补丁顺序。原生锁、协同消融、[分段记录](proj63/kernadapt-cooperation/holdout.md)和[连续控制](proj63/kernadapt-cooperation/continuous-replay.md)均使用各批的输入，不作为 Q 复测。
 
 ## 发布版本与实验材料
 

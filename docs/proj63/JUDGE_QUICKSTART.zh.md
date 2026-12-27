@@ -2,7 +2,19 @@
 
 [项目首页](../../README.md) · [作品文档](设计开发报告.md) · [技术参考](../KernAdapt-PI-技术报告.md) · [演示视频与答辩稿](../演示/README.md) · [资料索引](../README.md)
 
-**默认交付版本 Q** 支持跨锁优先级继承、登记读者依次继承和写者预约。[可选扩展](stage4-hold.md)支持多名登记读者同时继承，需另行应用补丁并启用相应接口。两者的验证记录分开保存。
+**默认参赛版为 Q。** 先用 [`make review`](#在参赛版中离线复核)核对已有记录。实机构建与功能回归从[干净检出启动 Q](#从干净源码构建和启动-q)，统一使用 [q-replay](../../tests/proj63/q-replay/run.sh)。调度策略和扩展配置均需显式选择。
+
+## 先选择要核对的版本
+
+| 层次 | 代码与启用顺序 | 判定范围 |
+| --- | --- | --- |
+| 正式 Q | 原版 Linux 6.18 → [review.patch](../../tests/proj63/stage3/review/review.patch) → [first4.patch](../../kernel/patches/stage3/first4.patch)。五个 PI 开关依赖见 [Kconfig](../../tests/proj63/stage3/review/review.patch#L637)。 | 默认双槽依次传递与写者预约。原生 `rwlock_t` 保持原语义。 |
+| 可选 RC1 | Q 后按[清单](../../kernel/patches/stage4-scoped/series.sha256)应用 0001–0005。按需显式打开 `CONFIG_PROJ63_GROUP_PI` 或 `CONFIG_PROJ63_SPIN_PI`，调用相应接口。 | [原始验收 HOLD](stage4-hold.md)。KCSAN 有告警，正式计时因亲和性变化中止。另 6 次探索性启动通过时延 12/21、吞吐 5/15。 |
+| 独立增强 | RC1 后追加 [0006、0007](../../kernel/patches/stage4-enhanced/README.md)。[两项 Linux 修正](../../kernel/patches/stage4-upstream/README.md)分开选用。 | [两批增强性能验收](第四阶段专项研发报告.md)时延分别通过 12/21、8/21，吞吐 8/15、5/15，均为 HOLD。非严格 KCSAN 36/36 仅限另加两项修正的配置。 |
+
+**对照字母仅在本批有效。** N 代表原生锁，F 为早期基础实现，L 在该实现上启用辅助服务，R 是首次预约前的双槽对照。Q-OFF 叠加七份可选补丁但关闭扩展。调度 A/B/C、首轮公平性增强 B、末轮派发 A/B 的含义各自独立。
+
+**功能与性能分别判定。** [本轮 66 次客体启动](../../evidence/proj63/2026-12-27-q/README.md)包括 28 次 N/Q 主测、6 次功能启动和 32 次隔离诊断。功能启动含发布 1 次、调试 1 次、UDF 两批共 4 次，均通过。隔离诊断含辅助服务 4 次、追加派发 4 次、GROUP 24 次。主测性能与稳定性均为 HOLD。旧六项成绩只对应 F/L。
 
 **关闭增强的一致性**　当前 Linux 6.18 x86-64 发布构建中，Q-OFF 与 Q 的 686 项生效配置、8 种关键结构大小及 5 个可执行节的内容和地址一致。整份镜像仍有差异。历史调试构建 43 条行为记录一致。32 次串行补测中 26 次在线通过，等待与吞吐双方共同过筛分别为 1/7 与 4/5。[设计报告附录](KernAdapt-PI-设计开发文档.pdf#page=53) · [补测复核](../../evidence/proj63/2026-12-26-stage4/supplement/README.md)
 
@@ -18,16 +30,61 @@ make review
 
 也可运行 `python3 -IB scripts/check_compact.py`。成功时末行以 `Compact review passed.` 开头。该检查使用仓库内的记录复算时延、重建结果表并检查判定程序，不启动新内核。可选扩展的启动测试需按[独立构建步骤](stage4-scoped.md#复现)执行。
 
+单独核对新主测、历史六项和可选扩展时，在仓库根目录分别执行以下命令。第一项按预定场景复算，保留全部未通过项。完整原始串口、宿主守护轨迹及构建对象保存在实验工作区，仓内只发布脱敏测量值和证据摘要。
+
+```bash
+python3 -IB evidence/proj63/2026-12-27-q/verify.py
+python3 -IB tests/proj63/latency16/review/from_git.py
+python3 -IB evidence/proj63/2026-12-26-stage4/verify.py
+```
+
+## 从干净源码构建和启动 Q
+
+[准备 Ubuntu 工具链、Linux 6.18 原包、QEMU 和 SeaBIOS](../环境配置与复现.md#参赛版-q-的独立复现)。以下命令须在 Linux 文件系统中干净的 Git 工作树根目录执行。TAR 解包目录可运行 `make review`。功能启动另需 x86-64 KVM、可用逻辑 CPU 0、2、4、6、8、10、12，以及仓外无空格或逗号的空目录。
+
+**默认路径，现场生成只读 UDF 介质。** 预检通过后，[启动器](../../tests/proj63/q-replay/run.sh)依次构建并启动无计时夹具的发布内核、调试回归内核、无探针挂载内核。无需团队私有镜像。
+
+```bash
+bash tests/proj63/q-replay/run.sh --check &&
+work=$(mktemp -d "$HOME/q-replay.XXXXXXXX") &&
+bash tests/proj63/q-replay/run.sh "$work" &&
+(cd "$work" && test -s accepted && sha256sum --strict -c artifacts.sha256)
+```
+
+**可选路径，复核历史介质。** 仅在持有原件时执行。将 `UDF_IMAGE` 设为原件的实际路径，再使用新的空目录。此路径不调用 genisoimage。
+
+```bash
+test -f "$UDF_IMAGE" &&
+bash tests/proj63/q-replay/run.sh --check "$UDF_IMAGE" &&
+work=$(mktemp -d "$HOME/q-replay.XXXXXXXX") &&
+bash tests/proj63/q-replay/run.sh "$work" "$UDF_IMAGE" &&
+(cd "$work" && test -s accepted && sha256sum --strict -c artifacts.sha256)
+```
+
+**预期结果。** 调试 30 条 CENSUS。UDF 完成 32 次重挂载、496 项观察、非法参数 EINVAL 及 2 次卸载。出现 `Q functional replay passed` 后，应有 10 项摘要核对成功。两条路径都检查 256 个文件和 256 个目录，按布局与挂载行为验证。新介质时间戳可变，原件 SHA256 须为 `537e737b1f5c1876d3c385a5044228834c48f0debbb6674515e752ce8641573c`。失败时保留该次日志，核对预检输出、宿主互斥锁和构建目录。两条路径均不采集性能数据。
+
+**源码与回退。** [Q 原说明](../../kernel/patches/stage3/Q.md#核对并准备源码)仅用于核对补丁顺序、源码准备和回退。其旧挂载示例依赖实验目录布局，干净检出直接调用 `qplain.sh` 会找不到 `boot`。现行[适配器](../../tests/proj63/q-replay/udf.py)只在仓外副本中补入实际的 `tests/proj63/latency16` 导入目录，并绑定所选介质的摘要。历史脚本与锁代码不变。
+
 ## 先核对当前锁层
 
-| 核对问题 | 判读方法 | 记录 |
-| --- | --- | --- |
-| 内核开关是否能组合使用？ | 五项优先级继承（PI）开关受依赖约束。12 种可达组合分别在 4 种调试状态下验证，48 项全部通过。联合调试内核另在单次启动中完成 153,063 轮测试。 | [配置矩阵](../../evidence/proj63/2026-12-20-final/matrix.json) · [联合验收](stage3/final.md#功能与工程复核) |
-| 多名读者持锁时，谁能获得提权？ | Q 最多登记两名读者，写者依次传递优先级。未登记的读者仍计入实际读计数，最后一人退出后写者才能进入。 | [读者登记与写排他](stage3/validation.md) |
-| 八名读者能否同时继承？ | 八读者测试中，同一观测时刻获得提权的读者在 Q 下为 1 人，在可选组锁 GROUP 下为 8 人。该指标只描述继承范围。 | [可选扩展验收记录](stage4-hold.md#已验证的范围) |
-| 可睡眠的读写锁用于哪里？ | Q 已提供显式线程态接口。GROUP 扩展该接口，SPIN 另提供任务上下文的非睡眠接口。原生 `rwlock_t` 保持原语义。 | [调用条件与限制](stage4-scoped.md#接口边界) |
+| 赛题要求或扩展目标 | 团队实现 | 版本与开关 | 验证结果 | 源码与证据 |
+| --- | --- | --- | --- | --- |
+| 跨锁传递与撤销 | 互换内外锁，撤销后按剩余依赖恢复 | Q · MUTEX_PI、RWSEM_PI | 19 → 59 → 89，联合 153,063 轮 | [cross](../../tests/proj63/stage3/joint.c#L139) · [联合验收](stage3/final.md#功能与工程复核) |
+| 共享读者 | 登记与读计数分离 | Q · RWSEM_READER_PI、RWLOCK_READER_PI | [双槽](../../tests/proj63/stage3/review/review.patch#L429)逐个继承，未登记者仍阻挡写者 | [proj63_drain_readers](../../tests/proj63/stage3/review/review.patch#L5023) · [交错验证](stage3/validation.md) |
+| 线程态读写锁 | UDF 凭据锁迁移 | Q · UDF_CRED_RWLOCK 与 RWLOCK_PI | 两种后端各 20 次，另有新介质回归 | [s_cred_lock](../../tests/proj63/stage3/review/review.patch#L35) · [历史记录](../../evidence/proj63/2026-12-20-final/udf.json) |
+| 持续写入下的进展 | 首次写者预约，4 ms 触发期限 | R → Q | 末位写者整窗未获锁 39/128 → 0/128 | [first4](../../kernel/patches/stage3/first4.patch#L8-L22) · [逐窗值](../data/q-windows.csv) |
+| 调度协同 | LockCoop 核验同锁，LockBoost 加片，LockNest 选核 | 独立 sched_ext | [八组消融](kernadapt-cooperation/README.md)，跟踪交接至首次运行 | [登记](../../src/lockcoop/src/sched_ext/scx_lockcoop.bpf.c#L2211) · [加片](../../src/lockcoop/src/sched_ext/scx_lockcoop.bpf.c#L3937) · [选核](../../src/lockcoop/src/sched_ext/scx_lockcoop.bpf.c#L3985) |
+| 自适应控制 | 依负载选择策略，按代价回退 | 连续控制 C 对默认 PI（A） | FIFO 写等待 P99 下降 44.35% | [decision](../../src/agent/lock_batch.py#L167) · [分组结果](kernadapt-cooperation/continuous-tables.md) |
+| 多读者同时继承 | 遍历登记集合，逐来源撤销 | RC1 / 增强 · GROUP_PI | 各自快照 Q 为 1/8，两组 GROUP 均为 8/8 | [ka_refresh](../../kernel/patches/stage4-scoped/0002-completion-group.patch#L227) · [实测](stage4-hold.md#已验证的范围) |
+| 读者公平准入 | 无竞争直接登记，竞争时先过共享门再登记 | 0006 · GROUP_PI | 分批读者零服务 204/1,236 → 0/1,236 | [ka_publish](../../kernel/patches/stage4-enhanced/0006-group-admission.patch#L129) · [复算](../../evidence/proj63/2026-12-26-stage4/README.md) |
+| 非睡眠交接 | 以成功授予计越队次数 | 0007 · SPIN_PI | 256/256 轮，第 17 次授予队首 | [ka_turn](../../kernel/patches/stage4-scoped/0004-task-spin.patch#L131) · [越队限制](../../kernel/patches/stage4-enhanced/0007-spin-bypass.patch#L38) · [验证](第四阶段专项研发报告.md) |
+| 双读者性能 | 按请求比较读者工作区间 | N 对 Q，另列隔离诊断 | 场景 20 配对慢 89.59%，复测 HOLD | [派发条件](../../tests/proj63/stage3/review/review.patch#L4954) · [本轮数据](../../evidence/proj63/2026-12-27-q/README.md) |
+
+表中开关省略 `CONFIG_PROJ63_`。五项 PI 开关受依赖约束，12 种可达组合分别覆盖 4 种调试状态，[48/48 项通过](../../evidence/proj63/2026-12-20-final/matrix.json)。SPIN 仅限非 PREEMPT_RT 下开中断、可抢占的任务上下文。禁止持锁睡眠、嵌套及 IRQ、BH、NMI 调用。授予次数不代表等待时间上界，零服务改善只针对所测样本。
 
 ## 在 UDF 中核对线程态读写锁
+
+[`CONFIG_PROJ63_UDF_CRED_RWLOCK`](../../tests/proj63/stage3/review/review.patch#L18-L26) 默认关闭。挂载构建显式打开它以迁移 `s_cred_lock`，并启用 `CONFIG_PROJ63_RWLOCK_PI` 选择可睡眠后端。未迁移的原生 `rwlock_t` 和 IRQ 路径保留原语义。
 
 [作品文档第 6.2 节](设计开发报告.md#62-udf-凭据锁的迁移与挂载验证)记录了 UDF 载入 inode 和重挂载时如何共用 `s_cred_lock`。先看[整把锁的迁移补丁](../../tests/proj63/stage3/udf.patch)，再核对[启动摘要](../../evidence/proj63/2026-12-20-final/udf.json)中的 `counts` 和 `strict_20_each`。自旋与双槽后端（`spin` 和 `reader`）各有 20 次冷启动，`strict_20_each` 为 `true`。
 
@@ -47,7 +104,11 @@ make review
 
 ## 对齐基线和代价
 
-**原生锁对照与连续控制实验均未复测 Q。** 前者测量锁层等待，后者比较调度策略。写者预约专项单独统计低优先级写者获得服务的机会。
+**默认 Q 与原生 N 的新对照**　事前固定 1、2、3、11、12、18 和双读者场景 20，先预检 4 次，再串行完成 12 对正反序冷启动，每对均测全部七项。前六项等待 P99 的配对降幅中位数依次为 70.58%、50.71%、53.97%、71.35%、43.60%、49.53%，各有 12/12 对缩短。场景 20 的 Q 为 8.402 ms，N 为 4.396 ms，12/12 对变慢。配对增幅中位数为 89.59%，不能用两列中位数相除代替。
+
+无竞争吞吐的配对中位变化以 N 为基线，依次为 mutex +0.71%、rwsem 写 −65.25%、读 −34.94%、线程态 rwlock 写 −54.73%、读 −55.05%。后四项均为 12/12 对下降，仅描述该批观察。预检双方同时满足 5% 的等待项为 0/7，吞吐为 2/5。宿主守护 27/28、全项计时 25/28、同时满足 24/28。第 7 次守护失败和第 5、13、19 次计时异常均保留。WSL 只验证逻辑核绑定。**本批性能 HOLD**，见[设计报告第 11.9 节](设计开发报告.md#119-默认-q-与原生锁的独立复测)和 [PDF 附录 C](KernAdapt-PI-设计开发文档.pdf#page=57)。
+
+**历史成绩的基线**　以下六项从[早期完整实验](../../evidence/proj63/2026-12-16-latency/README.md)完成后的数据中选取。历史三类锁 N 对 F 的 [174 个 P99 条目](../../evidence/proj63/2026-12-16-latency/acceptance/effects.csv)中有 42 个通过计时检查，27 个变短、15 个变长。场景 20 中 F 比原生慢 95.91%，L 仍慢 5.28%。连续控制与写者预约另有各自的对照。
 
 | 实验与对照 | 主要结果 | 同时核对的代价 |
 | --- | --- | --- |
@@ -75,7 +136,7 @@ python3 -IB evidence/proj63/arm64-kunpeng/verify.py --all
 | --- | --- | --- |
 | 参赛版 | `python3 -IB scripts/review_release.py` | 核对配置、预约窗口、控制决策与四项代价。正值表示数值增加。 |
 | 参赛版 | `python3 -IB tests/proj63/latency16/review/from_git.py` | 复算六项原生锁等待 P99。正的降幅表示等待缩短。 |
-| 参赛版 | `python3 -IB kernel/patches/stage3/prepare.py --input review` | 检查 R 基础补丁。构建 Q 还须按[构建说明](../../kernel/patches/stage3/Q.md)应用 `first4.patch`。 |
+| 参赛版 | `python3 -IB kernel/patches/stage3/prepare.py --input review` | 仅检查 R 基础补丁。[构建和启动 Q](#从干净源码构建和启动-q)会继续应用 `first4.patch`。 |
 | 参赛版 | `python3 -IB evidence/proj63/2026-12-26-stage4/verify.py` | 从归档核对逐读者服务、SPIN 授予、KCSAN 和补测。 |
 | 完整工程 | `make verify-proj63` | 复核锁层、六项时延和八组协同消融。 |
 | 完整工程 | `python3 -B tests/proj63/kernadapt-cooperation/show.py trace` | 查看 K4 第 0 轮调度事件。 |

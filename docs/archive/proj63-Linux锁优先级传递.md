@@ -181,7 +181,7 @@ flowchart TB
 
 V5、Mixed 11 和信号取消原型各自使用独立构建。相应记录用于验证特定机制，时延评估采用第 10 节列明的构建输入。
 
-第 6 至 10 节保留历史设计及 F/L 构建说明。Q 使用[无探针构建路线](../../kernel/patches/stage3/Q.md)，在原版 Linux 6.18 上依次应用 review.patch 和 first4.patch。请勿叠加历史补丁。
+第 6 至 10 节保留历史设计及 F/L 构建说明。Q 的[现行构建和启动入口](../proj63/JUDGE_QUICKSTART.zh.md#从干净源码构建和启动-q)在原版 Linux 6.18 上依次应用 review.patch 和 first4.patch。请勿叠加历史补丁。
 
 <a id="sec06"></a>
 

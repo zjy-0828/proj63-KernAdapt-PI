@@ -1,6 +1,6 @@
 # 双槽读者和 UDF 的测试入口
 
-[功能与判据](../../../docs/proj63/stage3/acceptance.md) · [源码准备与回退](../../../kernel/patches/stage3/README.md) · [Q 构建](../../../kernel/patches/stage3/Q.md)
+[功能与判据](../../../docs/proj63/stage3/acceptance.md) · [源码准备与回退](../../../kernel/patches/stage3/README.md) · [Q 构建](../../../docs/proj63/JUDGE_QUICKSTART.zh.md#从干净源码构建和启动-q)
 
 ## 仅核对输入
 

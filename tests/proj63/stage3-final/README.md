@@ -1,6 +1,6 @@
 # 写者预约 P、Q 的复核方法
 
-[功能与采用条件](../../../docs/proj63/stage3/final.md) · [构建与回退](../../../kernel/patches/stage3/Q.md) · [逐窗数据](../../../docs/data/q-windows.csv)
+[功能与采用条件](../../../docs/proj63/stage3/final.md) · [当前 Q 的构建与启动](../../../docs/proj63/JUDGE_QUICKSTART.zh.md#从干净源码构建和启动-q) · [逐窗数据](../../../docs/data/q-windows.csv)
 
 两次实验分别比较原生 N、写者 PI 与动态进展 W、双槽读者 R 和预约方案。每批有 8 个四臂区组、4 个双臂扩展区组，共 40 次冷启动。两批各用本批的 R 作对照。第二批原始表和目录中的 `P` 指 4 ms 的 Q。
 
