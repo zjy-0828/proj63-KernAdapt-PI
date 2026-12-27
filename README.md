@@ -4,6 +4,12 @@
 
 # Linux 锁优先级传递与自适应调度协同
 
+[![Linux 6.18](https://img.shields.io/badge/Linux-6.18-2563eb)](kernel/patches/stage3/Q.md)
+[![验证架构 x86_64 与 ARM64](https://img.shields.io/badge/Arch-x86__64%20%7C%20ARM64-43649c)](#跨架构验证)
+[![C 与 eBPF](https://img.shields.io/badge/Stack-C%20%7C%20eBPF-6557a5)](docs/原作与本届增量说明.md)
+[![PI 配置验证 48/48](https://img.shields.io/badge/PI%20configs-48%2F48-16845b)](evidence/proj63/2026-12-20-final/matrix.json)
+[![UDF 双后端各 20 次冷启动](https://img.shields.io/badge/UDF-2%20%C3%97%2020%20boots-0d807a)](docs/proj63/stage3/final.md#功能与工程复核)
+
 2026 年全国大学生计算机系统能力大赛 · 操作系统设计赛 · 西北区域赛
 
 **所选赛题**　[proj63—Linux锁优先级传递](evidence/proj63/2026-12-06-route-review/official/live-topic.json)<br>
