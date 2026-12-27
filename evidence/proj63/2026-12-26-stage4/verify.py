@@ -151,12 +151,44 @@ def short_cost(data, summary):
         print(f'R1 protocol 2 {label}: {got}')
 
 
-def census(data, name, group):
-    lines = records(data, name)
-    matches = [r[5] for r in values(lines[:-1], 'CENSUS')
-               if r[:2] == [group, 8] and r[3:5] == [2, 49]]
-    check(lines[-1] == 'CENSUS PASS' and matches == ([8, 8] if group else [1]*6), name)
-    print(f'CENSUS {name}: {matches[0]}/8 in each of {len(matches)} snapshots')
+def census(data):
+    """Replay coverage.c in order, including the eight-reader control in each log."""
+    widths = (1, 2, 4, 8, 16, 32, 64)
+    traces = [('early', '1.log'), ('r1', 'tests/debug-1/serial.log'),
+              ('r1', 'tests/Bdebug-1/serial.log'), ('r1', 'tests/Bks-1/serial.log')]
+    for stage, root in (('r2', 'tests'), ('r3', 'matrix')):
+        traces.extend((stage, f'{root}/fixed-b{b}m1/serial.log') for b in range(1, 4))
+
+    def snapshots(group, width, waves):
+        for wave in range(waves):
+            # Even waves cancel the higher-priority writer first.
+            after = (4, 49) if wave % 2 else (3, 98)
+            for state, goal in ((0, 120), (1, 98), (2, 49), after, (5, 120)):
+                count = width if group or goal == 120 else 1
+                yield f'CENSUS {group} {width} {wave} {state} {goal} {count} 0'
+
+    control = list(snapshots(0, 8, 6))
+    group = [line for width in widths for line in snapshots(1, width, 2)]
+    plain_q = ('r1', 'tests/plainq-1/serial.log')
+    for stage, name in [plain_q, *traces]:
+        entry = data[stage]['logs'][name]
+        if 'serial' in entry:  # Full KCSAN logs. kcsan() also checks each original verdict.
+            raw = entry['serial'].splitlines()
+            check(any(s.startswith('Kernel command line:') and 'stage4=1' in s.split()
+                      for s in raw), name)
+            lines = [s for s in raw if s.startswith('CENSUS') or s == 'GUEST_DONE']
+        else:
+            lines = entry['rows']
+        expected = control if (stage, name) == plain_q else control + group
+        check(len(lines) == len(expected) + 2 and lines[-2:] == ['CENSUS PASS', 'GUEST_DONE'],
+              (stage, name, 'CENSUS length or completion'))
+        for i, want in enumerate(expected):
+            check(lines[i] == want, (stage, name, i + 1, lines[i], want))
+
+    print(f'GROUP priority inheritance: {len(traces)} traces, {len(traces) * len(group)} snapshots')
+    print('Reader cohorts:', ', '.join(map(str, widths)))
+    print(f'Maximum coverage: {widths[-1]}/{widths[-1]}; eight readers: Q 1/8, GROUP 8/8')
+    print('Cancellation: both orders verified; priority restore: 120; unexpected priorities: 0')
 
 
 def spin(data, name):
@@ -402,9 +434,7 @@ def main():
     r1 = data['r1']
     check(pressure(r1, 'original') == (204, 84, 1, 2000962758), 'original')
     check(pressure(r1, 'wB') == (0, 0, 25944.5, 19696166), 'wB')
-    census(data['early'], '1.log', 1)
-    for name in ('plainq', 'debug', 'Bdebug'):
-        census(r1, f'tests/{name}-1/serial.log', int(name != 'plainq'))
+    census(data)
     check(spin(r1, 'spin0') == (96, 9) and spin(r1, 'Bspin') == (96, 0), 'SPIN')
     handoff = grants(r1)
     cancellation(r1)

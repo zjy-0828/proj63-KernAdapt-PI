@@ -16,6 +16,7 @@
 
 | 核对问题 | 看哪组记录 | 核对依据 |
 | --- | --- | --- |
+| 有多少读者能同时继承 | 八人持读时 Q 为 1/8，GROUP 为 8/8。七档最大实测 **64/64**，双写者两种取消顺序均正确恢复 | [实现](../kernel/patches/stage4-scoped/0002-completion-group.patch#L227-L252) · [测试](../tests/proj63/stage4-scoped/coverage.c#L179-L226) · [七档复核](../evidence/proj63/2026-12-26-stage4/README.md#七档读者同时继承与双向撤销) |
 | 取消后保留谁的优先级 | 早期 Mixed 11 正向取消后，L2 先保留 59，交接后回到 89。Q 联合调试核的两条取消链均为 19→59→89 | [Mixed 11 快照](../evidence/log/mixed/docker-11/container-boot/snapshots.csv) · [Q 夹具](../tests/proj63/stage3/joint.c) · [联合验收](proj63/stage3/final.md#功能与工程复核) |
 | UDF 如何接入线程态接口 | 只迁移每个超级块的凭据锁。Q 专项的自旋与双槽后端各 20 次冷启动，去掉诊断探针后另做文件系统检查 | [接入补丁](../tests/proj63/stage3/udf.patch) · [逐次摘要](../evidence/proj63/2026-12-20-final/udf.json) · [判据](proj63/stage3/udf.md#竞争判据) |
 | 鲲鹏上两种撤销如何区分 | X 释放 A，仍有等待者时保留 44，两人都退出时恢复至 79。正式、复跑和视频现场三批各 6/6 通过 | [三批证据](../evidence/proj63/arm64-kunpeng/README.md) · [补充片](演示/README.md#鲲鹏-arm64-补充片) |

@@ -4,6 +4,20 @@
 
 **默认参赛版为 Q。** 先用 [`make review`](#在参赛版中离线复核)核对已有记录。实机构建与功能回归从[干净检出启动 Q](#从干净源码构建和启动-q)，统一使用 [q-replay](../../tests/proj63/q-replay/run.sh)。调度策略和扩展配置均需显式选择。
 
+## 多读者如何继承和撤销优先级
+
+**八名读者持锁、两名写者等待时，默认 Q 有 1/8 人同时继承，GROUP 为 8/8。** GROUP 另在 1、2、4、8、16、32、64 名登记读者下逐档验证，最大实测 [**64/64**](../../evidence/proj63/2026-12-26-stage4/README.md#七档读者同时继承与双向撤销)。人数对应持锁任务的有效优先级，不能据此推算 CPU 并行度。
+
+| 评审核对点 | 实现与观测 |
+| --- | --- |
+| Q 的槽位都已占用时 | [双槽](../../tests/proj63/stage3/review/review.patch#L4623-L4660)登记提权对象。第三名已获读锁的读者即使没有槽位，也计入实际读计数。写者[依次访问登记槽](../../tests/proj63/stage3/review/review.patch#L5023-L5051)，并等待所有读者退出。 |
+| GROUP 如何让多人继承 | 同一把锁先汇总写者需求。每次持读使用独立的 [`ka_reader`](../../kernel/patches/stage4-scoped/0002-completion-group.patch#L32-L37) 令牌。[`ka_refresh`](../../kernel/patches/stage4-scoped/0002-completion-group.patch#L227-L233) 遍历活动读者，[`ka_set_source`](../../kernel/patches/stage4-scoped/0001-priority-index.patch#L85-L125) 更新各自的来源，与原生 PI 共同决定有效优先级。 |
+| 两名写者按不同顺序取消会怎样 | [`ka_bridge` 与 `ka_reconcile`](../../kernel/patches/stage4-scoped/0002-completion-group.patch#L239-L281) 按剩余需求更新。内核优先级数值越小越高。读者从 120 依次提升到 98、49。先撤高优先级写者则回到 **98**，先撤低优先级写者则保留 **49**。两人均撤销后恢复 **120**。 |
+
+在仓库根目录运行 `python3 -IB evidence/proj63/2026-12-26-stage4/verify.py`。对照[测试顺序](../../tests/proj63/stage4-scoped/coverage.c#L179-L226)及[串口字段](../../evidence/proj63/2026-12-26-stage4/README.md#七档读者同时继承与双向撤销)，应看到 `10 traces, 700 snapshots` 和 `Maximum coverage: 64/64`。
+
+**为什么默认保留 Q**　Q 提供跨锁传递和写者预约。GROUP 扩大了继承范围，但短临界区等待和间歇写入仍有代价。两批增强性能测量均未全部满足 5% 重复性要求，正式性能验收保持 **HOLD**，目前不能认定收益稳定。继承、撤销和准入各用独立的功能记录验证。[性能与代价](第四阶段专项研发报告.md#同批比较才能观察代价)
+
 ## 先选择要核对的版本
 
 | 层次 | 代码与启用顺序 | 判定范围 |
@@ -18,7 +32,7 @@
 
 **关闭增强的一致性**　当前 Linux 6.18 x86-64 发布构建中，Q-OFF 与 Q 的 686 项生效配置、8 种关键结构大小及 5 个可执行节的内容和地址一致。整份镜像仍有差异。历史调试构建 43 条行为记录一致。32 次串行补测中 26 次在线通过，等待与吞吐双方共同过筛分别为 1/7 与 4/5。[设计报告附录](KernAdapt-PI-设计开发文档.pdf#page=53) · [补测复核](../../evidence/proj63/2026-12-26-stage4/supplement/README.md)
 
-**逐读者复核**　原 GROUP 中末位写者在 384 窗均获锁，仍有 84 窗至少一名读者未获锁。另测增强候选时，读者零服务由 204/1,236 变为 0/1,236。扩展默认关闭，性能验收 HOLD。[专项报告](第四阶段专项研发报告.md) · [PDF](KernAdapt-PI-第四阶段专项研发报告.pdf) · [独立补丁](../../kernel/patches/stage4-enhanced/README.md) · [复算说明](../../evidence/proj63/2026-12-26-stage4/README.md)
+**逐读者复核**　原 GROUP 中末位写者在 384 窗均获锁，仍有 84 窗至少一名读者未获锁。另测增强候选时，读者零服务由 204/1,236 变为 0/1,236。[两批同镜像 Q 接口](../../evidence/proj63/2026-12-26-stage4/supplement/results/公平性对照.csv#L2-L7)各为 0/1,236。[专项报告](第四阶段专项研发报告.md) · [PDF](KernAdapt-PI-第四阶段专项研发报告.pdf) · [独立补丁](../../kernel/patches/stage4-enhanced/README.md) · [复算说明](../../evidence/proj63/2026-12-26-stage4/README.md)
 
 ## 在参赛版中离线复核
 
@@ -30,7 +44,7 @@ make review
 
 也可运行 `python3 -IB scripts/check_compact.py`。成功时末行以 `Compact review passed.` 开头。该检查使用仓库内的记录复算时延、重建结果表并检查判定程序，不启动新内核。可选扩展的启动测试需按[独立构建步骤](stage4-scoped.md#复现)执行。
 
-单独核对新主测、历史六项和可选扩展时，在仓库根目录分别执行以下命令。第一项按预定场景复算，保留全部未通过项。完整原始串口、宿主守护轨迹及构建对象保存在实验工作区，仓内只发布脱敏测量值和证据摘要。
+单独核对新主测、历史六项和可选扩展时，在仓库根目录分别执行以下命令。第一项按预定场景复算，保留全部未通过项。本轮 66 次启动在仓内发布脱敏测量值和摘要，完整串口、宿主守护轨迹及构建对象保存在实验工作区。
 
 ```bash
 python3 -IB evidence/proj63/2026-12-27-q/verify.py
@@ -75,7 +89,7 @@ bash tests/proj63/q-replay/run.sh "$work" "$UDF_IMAGE" &&
 | 持续写入下的进展 | 首次写者预约，4 ms 触发期限 | R → Q | 末位写者整窗未获锁 39/128 → 0/128 | [first4](../../kernel/patches/stage3/first4.patch#L8-L22) · [逐窗值](../data/q-windows.csv) |
 | 调度协同 | LockCoop 核验同锁，LockBoost 加片，LockNest 选核 | 独立 sched_ext | [八组消融](kernadapt-cooperation/README.md)，跟踪交接至首次运行 | [登记](../../src/lockcoop/src/sched_ext/scx_lockcoop.bpf.c#L2211) · [加片](../../src/lockcoop/src/sched_ext/scx_lockcoop.bpf.c#L3937) · [选核](../../src/lockcoop/src/sched_ext/scx_lockcoop.bpf.c#L3985) |
 | 自适应控制 | 依负载选择策略，按代价回退 | 连续控制 C 对默认 PI（A） | FIFO 写等待 P99 下降 44.35% | [decision](../../src/agent/lock_batch.py#L167) · [分组结果](kernadapt-cooperation/continuous-tables.md) |
-| 多读者同时继承 | 遍历登记集合，逐来源撤销 | RC1 / 增强 · GROUP_PI | 各自快照 Q 为 1/8，两组 GROUP 均为 8/8 | [ka_refresh](../../kernel/patches/stage4-scoped/0002-completion-group.patch#L227) · [实测](stage4-hold.md#已验证的范围) |
+| 多读者同时继承 | 遍历登记集合，逐来源撤销 | RC1 / 增强 · GROUP_PI | 八人对照 1/8 与 8/8，七档最大 [64/64](#多读者如何继承和撤销优先级) | [ka_refresh](../../kernel/patches/stage4-scoped/0002-completion-group.patch#L227) · [实测](stage4-hold.md#已验证的范围) |
 | 读者公平准入 | 无竞争直接登记，竞争时先过共享门再登记 | 0006 · GROUP_PI | 分批读者零服务 204/1,236 → 0/1,236 | [ka_publish](../../kernel/patches/stage4-enhanced/0006-group-admission.patch#L129) · [复算](../../evidence/proj63/2026-12-26-stage4/README.md) |
 | 非睡眠交接 | 以成功授予计越队次数 | 0007 · SPIN_PI | 256/256 轮，第 17 次授予队首 | [ka_turn](../../kernel/patches/stage4-scoped/0004-task-spin.patch#L131) · [越队限制](../../kernel/patches/stage4-enhanced/0007-spin-bypass.patch#L38) · [验证](第四阶段专项研发报告.md) |
 | 双读者性能 | 按请求比较读者工作区间 | N 对 Q，另列隔离诊断 | 场景 20 配对慢 89.59%，复测 HOLD | [派发条件](../../tests/proj63/stage3/review/review.patch#L4954) · [本轮数据](../../evidence/proj63/2026-12-27-q/README.md) |
@@ -137,7 +151,7 @@ python3 -IB evidence/proj63/arm64-kunpeng/verify.py --all
 | 参赛版 | `python3 -IB scripts/review_release.py` | 核对配置、预约窗口、控制决策与四项代价。正值表示数值增加。 |
 | 参赛版 | `python3 -IB tests/proj63/latency16/review/from_git.py` | 复算六项原生锁等待 P99。正的降幅表示等待缩短。 |
 | 参赛版 | `python3 -IB kernel/patches/stage3/prepare.py --input review` | 仅检查 R 基础补丁。[构建和启动 Q](#从干净源码构建和启动-q)会继续应用 `first4.patch`。 |
-| 参赛版 | `python3 -IB evidence/proj63/2026-12-26-stage4/verify.py` | 从归档核对逐读者服务、SPIN 授予、KCSAN 和补测。 |
+| 参赛版 | `python3 -IB evidence/proj63/2026-12-26-stage4/verify.py` | 从归档核对七档继承与撤销、逐读者服务、SPIN 授予、KCSAN 和补测。 |
 | 完整工程 | `make verify-proj63` | 复核锁层、六项时延和八组协同消融。 |
 | 完整工程 | `python3 -B tests/proj63/kernadapt-cooperation/show.py trace` | 查看 K4 第 0 轮调度事件。 |
 | 完整工程 | `make verify-control-continuous` | 回放 98 个区组，含 14 个预检区组和 84 个正式区组，复核计时、决策、配对与回退。 |
