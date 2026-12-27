@@ -1,0 +1,32 @@
+build,mode,success,sha256,problems,result
+XD,1,True,321b107189109a380afdf4c3f98d355d241c23d92cf745d44ce63b3414d42ea2,,"{'census': 100, 'source': 18, 'source_matrix': 336}"
+XD,16,True,e6e070e0eec23d285f454a1a86b6cae4c2fe24e6fdcc3c34f208729efbb7318e,,"reservation PASS: 2 mirrored trials, 16 snapshots, 2 cancellations"
+XD,7,True,817be2756f35af8f8c9053db9a83d6baca7e05051d3b1f4b24f702089bfcb096,,{'verified': 7}
+XD,8,True,f1e2d9a6529f85ae64994ab846f090f54e31bec90da6b4cad7d9ce0adfd52e35,,"{'graph_snapshots': 252, 'nodes': 1404}"
+XD,14,True,6ea5a26ff10fee9046ad24b40449fb71a6823c55c849eb4e348726164612e0df,,{'reader_exit_snapshots': 21}
+XD,15,True,a12e7ba858845dc6f9250298c194ea187cf84cae93ddfcf9c0b91f182bc0d787,,"{'scale_cells': 105, 'scale_records': 3038}"
+XD,2,True,f50cadc5dc4407e694eb2da4d8ce7064dec789d380d0e3de09e85594eb082303,,{'verified': 2}
+XD,12,True,d14c65b0d95afba4e079773e0e315519e3b2c76bfd09d050efe35df3406abedb,,{'verified': 12}
+XD,13,True,af6b28c19d558386ce709289423ff0f3847bcce5bb1d178df2d47330815fec81,,{'verified': 13}
+XD,9,True,7aa683951cb2b9a3e439742b3ec67936fa54401cd46fd133e85c990852f6fb1d,,{'race_rounds': 100000}
+XK,1,False,2b58e2346d6877364d7628d1a65b3881c8fbc8dd79bad8f32f8c700b5a2f0383,BUG: KCSAN: data-race in do_raw_write_lock / do_raw_write_unlock,FAIL kernel diagnostic in raw serial
+XK,16,True,bff04022c52aa2de0bbdbbe3ca8ab5a6ef7e96398bbd2c1eac9c06fd8e444cbe,,"reservation PASS: 2 mirrored trials, 16 snapshots, 2 cancellations"
+XK,7,True,3ccb329511771c3ca9d4300633a0b1ad8385085b06bbac161947c309b93ffbe1,,{'verified': 7}
+XK,8,True,336762da047716359135f7de8835a7ab9f91d47de78ed0956817ffa99f0658a3,,"{'graph_snapshots': 252, 'nodes': 1404}"
+XK,14,True,222eda23f6686da5bfce981061873a554b0e2ede8ed2ef484db188294b9b4cbc,,{'reader_exit_snapshots': 21}
+XK,15,True,0791c050341c18dfe25d1d67cf936f1edf50298c27d318e5d60ce36092876b09,,"{'scale_cells': 105, 'scale_records': 3038}"
+XK,2,True,93c1de37cc0529f76fc72dfb5759a5029e0156bfe29373f820fb240027333d27,,{'verified': 2}
+XK,12,True,1ba283551806f07f5f4ecfada603b37b412e3fb4542999bd9937cdb6d35ec4c8,,{'verified': 12}
+XK,13,True,40fb3a165539b5879ad9aa1351d245940e53a55644e5bdd67ee60f6ad4457865,,{'verified': 13}
+XK,9,True,c3617bccc718c4150ed8a9fea96b79be472070d8b9785f3accfc91ce6bd53905,,{'race_rounds': 100000}
+KF,1,True,8644f36cdfc969736ccfeb922c501515cc47061511e57be4dc3ca7f267e2e862,,"{'census': 100, 'source': 18, 'source_matrix': 336}"
+KF,16,True,ef6380f75ea276986d4be603102f72a5638af02a820dabde232c8b59da9f1d80,,"reservation PASS: 2 mirrored trials, 16 snapshots, 2 cancellations"
+KF,7,True,ee186ea52a90d4668e1287458925fa196f3b79baa98e2ed5af27b53e1b4d1123,,{'verified': 7}
+KF,8,True,c0d7a834e3dcc2603710b8f95dca34757fbdeb9521a4d2b5b0e0d1170ae16691,,"{'graph_snapshots': 252, 'nodes': 1404}"
+KF,14,True,5f4b707fdc61047e5a04993b0e91d98b9ef56c38036ab290f94996dc6e841c7a,,{'reader_exit_snapshots': 21}
+KF,15,True,9db86ad57ae8c74519bf58afd8832f36748b14087e4c0ac12690883071c81ad7,,"{'scale_cells': 105, 'scale_records': 3038}"
+KF,2,True,39033eee82a070f252d6ba6559e66f2a6b512a34d2247634414fe6f93d343368,,{'verified': 2}
+KF,12,True,9c12a79b45280cceef93d655d723dbd5c963aa9fa259122aec6bda76cab6722c,,{'verified': 12}
+KF,13,True,5636423e2989ed948005f22c8ebe3d1d29ef0190fbb9ac3ddcd89171599c5bd5,,{'verified': 13}
+KF,9,True,c7051eb3b5969bad980099b8b542618bd8e28d1d5060405cc81faeb906629daa,,{'race_rounds': 100000}
+XB,0,True,de2e79c07e7e8dceb99ba6f0c3f3ac2cd15b9b9fc5b0289c1fc60a7803953cdd,,"{'status': 'PASS', 'trials': 128, 'cap': 16, 'grants': 2432, 'read_heads': 64, 'write_heads': 64, 'serial_sha256': 'de2e79c07e7e8dceb99ba6f0c3f3ac2cd15b9b9fc5b0289c1fc60a7803953cdd'}"

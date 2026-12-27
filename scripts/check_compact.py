@@ -65,7 +65,9 @@ def checksum():
             names.add(name)
     rc = Path('kernel/patches/stage4-scoped')
     check_rc1(ROOT / rc, {Path(n).name for n in names if Path(n).parent == rc})
-    if links != 14 or executable != 174:
+    # Keep the original 174 executables plus the opt-in stage-five assembler.
+    solo = ROOT / 'tests/proj63/stage5-solo/assemble.sh'
+    if links != 14 or executable != 175 or not (solo.stat().st_mode & 0o111):
         raise SystemExit('File modes changed. Extract under Linux/WSL with symlinks and executable bits preserved.')
     if (ROOT / '.git').exists():
         tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT, env=ENV)
@@ -103,6 +105,7 @@ def main():
     py('evidence/proj63/arm64-kunpeng/verify.py','--all')
     py('evidence/proj63/2026-12-26-stage4/verify.py')
     py('evidence/proj63/2026-12-27-q/verify.py')
+    py('evidence/proj63/2026-12-27-stage5/verify.py')
     py('kernel/patches/stage3/prepare.py','--input','review')
     run(sys.executable,'-B','-S','tests/proj63/judge/pi.py')
     run('make','test-proj63-judge')

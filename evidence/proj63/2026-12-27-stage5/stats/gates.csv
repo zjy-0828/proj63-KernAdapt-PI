@@ -1,0 +1,23 @@
+﻿check,complete,wait,rate,wait_n,rate_n
+N_pre_spread,True,"['3', '11', '12', '20']",['rw_w'],4,1
+N_span,True,[],[],0,0
+Q_pre_spread,True,"['2', '3', '12', '18', '20']",[],5,0
+Q_span,True,[],[],0,0
+G_pre_spread,True,"['1', '2', '11']",[],3,0
+G_span,True,[],[],0,0
+X_pre_spread,True,"['1', '11']","['mutex', 'sem_w', 'sem_r', 'rw_r']",2,4
+X_span,True,[],[],0,0
+NQ_pre_spread,True,"['3', '12', '20']",[],3,0
+NQ_span,True,[],[],0,0
+NG_pre_spread,True,['11'],[],1,0
+NG_span,True,[],[],0,0
+NX_pre_spread,True,['11'],[],1,0
+NX_span,True,[],[],0,0
+QG_pre_spread,True,['2'],[],1,0
+QG_span,True,[],[],0,0
+QX_pre_spread,True,[],[],0,0
+QX_span,True,[],[],0,0
+GX_pre_spread,True,"['1', '11']",[],2,0
+GX_span,True,[],[],0,0
+NQGX_pre_spread,True,[],[],0,0
+NQGX_span,True,[],[],0,0

@@ -25,6 +25,7 @@
 | 正式 Q | 原版 Linux 6.18 → [review.patch](../../tests/proj63/stage3/review/review.patch) → [first4.patch](../../kernel/patches/stage3/first4.patch)。五个 PI 开关依赖见 [Kconfig](../../tests/proj63/stage3/review/review.patch#L637)。 | 默认双槽依次传递与写者预约。原生 `rwlock_t` 保持原语义。 |
 | 可选 RC1 | Q 后按[清单](../../kernel/patches/stage4-scoped/series.sha256)应用 0001–0005。按需显式打开 `CONFIG_PROJ63_GROUP_PI` 或 `CONFIG_PROJ63_SPIN_PI`，调用相应接口。 | [原始验收 HOLD](stage4-hold.md)。KCSAN 有告警，正式计时因亲和性变化中止。另 6 次探索性启动通过时延 12/21、吞吐 5/15。 |
 | 独立增强 | RC1 后追加 [0006、0007](../../kernel/patches/stage4-enhanced/README.md)。[两项 Linux 修正](../../kernel/patches/stage4-upstream/README.md)分开选用。 | [两批增强性能验收](第四阶段专项研发报告.md)时延分别通过 12/21、8/21，吞吐 8/15、5/15，均为 HOLD。非严格 KCSAN 36/36 仅限另加两项修正的配置。 |
+| SOLO 快路径 | 在启用公平准入的 GROUP 上按需追加 [0008](../../kernel/patches/stage5-solo/README.md)。`CONFIG_PROJ63_GROUP_SOLO` 依赖 GROUP PI 和 64 位，默认关闭。 | [56 次四组对照](第五阶段专项研发报告.md)含 8 次预检、12 个正式区组。四组共同通过 5% 重复性的等待项 0/7、吞吐项 0/5，**HOLD**。快路径压力测试暂缓。 |
 
 **对照字母仅在本批有效。** N 代表原生锁，F 为早期基础实现，L 在该实现上启用辅助服务，R 是首次预约前的双槽对照。Q-OFF 叠加七份可选补丁但关闭扩展。调度 A/B/C、首轮公平性增强 B、末轮派发 A/B 的含义各自独立。
 
@@ -44,12 +45,13 @@ make review
 
 也可运行 `python3 -IB scripts/check_compact.py`。成功时末行以 `Compact review passed.` 开头。该检查使用仓库内的记录复算时延、重建结果表并检查判定程序，不启动新内核。可选扩展的启动测试需按[独立构建步骤](stage4-scoped.md#复现)执行。
 
-单独核对新主测、历史六项和可选扩展时，在仓库根目录分别执行以下命令。第一项按预定场景复算，保留全部未通过项。本轮 66 次启动在仓内发布脱敏测量值和摘要，完整串口、宿主守护轨迹及构建对象保存在实验工作区。
+单独核对新主测、历史六项和可选扩展时，在仓库根目录分别执行以下命令。第一项按预定场景复算，保留全部未通过项。本轮 66 次启动在仓内发布脱敏测量值和摘要，完整串口、宿主守护轨迹及构建对象保存在实验工作区。最后一项独立复算[快路径四组数据](../../evidence/proj63/2026-12-27-stage5/README.md)，与前述 66 次启动分批统计。
 
 ```bash
 python3 -IB evidence/proj63/2026-12-27-q/verify.py
 python3 -IB tests/proj63/latency16/review/from_git.py
 python3 -IB evidence/proj63/2026-12-26-stage4/verify.py
+python3 -IB evidence/proj63/2026-12-27-stage5/verify.py
 ```
 
 ## 从干净源码构建和启动 Q

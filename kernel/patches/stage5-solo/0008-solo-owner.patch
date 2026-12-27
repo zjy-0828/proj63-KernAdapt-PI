@@ -1,0 +1,375 @@
+--- a/init/Kconfig
++++ b/init/Kconfig
+@@ -2219,6 +2219,17 @@
+ 	  Q rwsem PI backend. Native lock APIs are not replaced. If unsure,
+ 	  say N.
+ 
++config PROJ63_GROUP_SOLO
++	bool "KernAdapt single-owner fast path for registered groups"
++	depends on PROJ63_GROUP_PI && 64BIT
++	default n
++	help
++	  Keep the first reader token or exclusive owner in one atomic
++	  word until contention. Convert to normal GROUP accounting
++	  before admitting a slow caller. The gate is private to GROUP.
++	  Requires task-owned, nonrecursive sections and stable storage
++	  for the entire duration of each call, including release.
++
+ config PROJ63_SPIN_PI
+ 	bool "KernAdapt task-context non-sleeping read/write PI"
+ 	depends on SMP && RT_MUTEXES && !PREEMPT_RT && PREEMPT_COUNT
+--- a/include/linux/proj63_group_rwsem.h
++++ b/include/linux/proj63_group_rwsem.h
+@@ -9,6 +9,10 @@
+ #include <linux/rwsem.h>
+ 
+ struct ka_group {
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++	atomic_long_t solo;
++	unsigned int users;	/* under state, includes all slow attempts */
++#endif
+ 	/* Read admission lasts only until the token is published. */
+ 	struct rw_semaphore gate;
+ 	struct rt_mutex state;
+@@ -29,10 +33,90 @@
+ };
+ 
+ void ka_group_init(struct ka_group *g);
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++/* The tag lives outside rtmutex. Its owner bits are never repurposed.
++ * 0 = idle, 1 = slow domain, token = reader, task | 2 = writer.
++ * Keep object and token storage live through the return from unlock.
++ */
++#define KA_SOLO_CLOSED 1L
++#define KA_SOLO_WRITER 2L
++void ka_adopt_writer(struct ka_group *g, struct task_struct *owner);
++int ka_read_slow(struct ka_group *g, struct ka_reader *r, bool try_only);
++void ka_read_end_slow(struct ka_group *g, struct ka_reader *r);
++int ka_write_slow(struct ka_group *g, bool killable);
++bool ka_try_write_slow(struct ka_group *g);
++void ka_write_end_slow(struct ka_group *g);
++
++static __always_inline int ka_read(struct ka_group *g, struct ka_reader *r,
++				   bool try_only)
++{
++	might_sleep();
++	if (unlikely(r->task))
++		return -EINVAL;
++	if (likely(!atomic_long_read(&g->solo))) {
++		r->task = current;
++		r->group = g;
++		/* Publish token contents AND acquire the preceding release. */
++		if (likely(!atomic_long_cmpxchg(&g->solo, 0, (long)r)))
++			return 0;
++		r->task = NULL;
++		r->group = NULL;
++	}
++	return ka_read_slow(g, r, try_only);
++}
++
++static __always_inline void ka_read_end(struct ka_group *g, struct ka_reader *r)
++{
++	if (WARN_ON_ONCE(r->task != current || r->group != g))
++		return;
++	if (likely(atomic_long_read(&g->solo) == (long)r &&
++		   atomic_long_cmpxchg_release(&g->solo, (long)r, 0) == (long)r)) {
++		r->task = NULL;
++		r->group = NULL;
++		return;
++	}
++	ka_read_end_slow(g, r);
++}
++
++static __always_inline bool ka_take_solo(struct ka_group *g)
++{
++	long owner = (long)current | KA_SOLO_WRITER;
++
++	might_sleep();
++	if (unlikely(atomic_long_read(&g->solo) ||
++		     atomic_long_cmpxchg(&g->solo, 0, owner)))
++		return false;
++	rwsem_acquire(&g->gate.dep_map, 0, 1, _RET_IP_);
++	return true;
++}
++
++static __always_inline int ka_write(struct ka_group *g, bool killable)
++{
++	return likely(ka_take_solo(g)) ? 0 : ka_write_slow(g, killable);
++}
++
++static __always_inline bool ka_try_write(struct ka_group *g)
++{
++	return ka_take_solo(g) || ka_try_write_slow(g);
++}
++
++static __always_inline void ka_write_end(struct ka_group *g)
++{
++	long owner = (long)current | KA_SOLO_WRITER;
++
++	if (likely(atomic_long_read(&g->solo) == owner &&
++		   atomic_long_cmpxchg_release(&g->solo, owner, 0) == owner)) {
++		rwsem_release(&g->gate.dep_map, _RET_IP_);
++		return;
++	}
++	ka_write_end_slow(g);
++}
++#else
+ int ka_read(struct ka_group *g, struct ka_reader *r, bool try_only);
+ void ka_read_end(struct ka_group *g, struct ka_reader *r);
+ int ka_write(struct ka_group *g, bool killable);
+ bool ka_try_write(struct ka_group *g);
+ void ka_write_end(struct ka_group *g);
++#endif
+ void ka_downgrade(struct ka_group *g, struct ka_reader *r);
+ #endif
+--- a/kernel/locking/proj63_group.c
++++ b/kernel/locking/proj63_group.c
+@@ -30,6 +30,12 @@
+ 
+ void ka_group_init(struct ka_group *g)
+ {
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++	BUILD_BUG_ON(__alignof__(struct ka_reader) < 4);
++	BUILD_BUG_ON(__alignof__(struct task_struct) < 4);
++	atomic_long_set(&g->solo, 0);
++	g->users = 0;
++#endif
+ 	proj63_init_rwsem_progress_only(&g->gate, &g->progress);
+ 	rt_mutex_init(&g->state);
+ 	INIT_LIST_HEAD(&g->active);
+@@ -62,7 +68,50 @@
+ 		ka_set_source(current, &r->src, g->bridge, false);
+ }
+ 
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++/*
++ * All calls here hold state. An incoming caller owns one reference from
++ * before the first try through any sleeps, grants, cancellation, and the
++ * final gate release. Only the winner of xchg may inspect a token: even
++ * reuse at the same address then observes a complete publication. A fast
++ * release losing this race must take state before the owner can disappear.
++ */
++static void ka_pin(struct ka_group *g)
++{
++	long old;
++
++	if (g->users++)
++		return;
++	old = atomic_long_xchg(&g->solo, KA_SOLO_CLOSED);
++	if (!old)
++		return;
++	g->users++;	/* convert existing owner, do not copy its token */
++	if (old & KA_SOLO_WRITER) {
++		WRITE_ONCE(g->writer, (struct task_struct *)(old & ~KA_SOLO_WRITER));
++		ka_adopt_writer(g, g->writer);
++	} else {
++		struct ka_reader *r = (struct ka_reader *)old;
++
++		list_add_tail(&r->link, &g->active);
++	}
++}
++
++static void ka_unpin(struct ka_group *g)
++{
++	if (--g->users)
++		return;
++	WARN_ON_ONCE(!list_empty(&g->active) || !list_empty(&g->bids) ||
++		     g->drain || g->writer || rt_prio(g->bridge));
++	atomic_long_set_release(&g->solo, 0);
++}
++
++int ka_read_slow(struct ka_group *g, struct ka_reader *r, bool try_only)
++#else
++static inline void ka_pin(struct ka_group *g) { }
++static inline void ka_unpin(struct ka_group *g) { }
++
+ int ka_read(struct ka_group *g, struct ka_reader *r, bool try_only)
++#endif
+ {
+ 	if (r->task)
+ 		return -EINVAL;
+@@ -74,7 +123,10 @@
+ 	} else {
+ 		rt_mutex_lock(&g->state);
+ 	}
+-	if (ka_registered(g)) {
++	ka_pin(g);
++	if ((IS_ENABLED(CONFIG_PROJ63_GROUP_SOLO) &&
++	     READ_ONCE(g->writer) == current) || ka_registered(g)) {
++		ka_unpin(g);
+ 		rt_mutex_unlock(&g->state);
+ 		return -EDEADLK;
+ 	}
+@@ -93,6 +145,8 @@
+ 	 * grants, including their expiry and priority inheritance.
+ 	 */
+ 	if (!down_read_trylock(&g->gate)) {
++		if (try_only)
++			ka_unpin(g);
+ 		rt_mutex_unlock(&g->state);
+ 		if (try_only)
+ 			return -EBUSY;
+@@ -105,7 +159,11 @@
+ 	return 0;
+ }
+ 
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++void ka_read_end_slow(struct ka_group *g, struct ka_reader *r)
++#else
+ void ka_read_end(struct ka_group *g, struct ka_reader *r)
++#endif
+ {
+ 	if (WARN_ON_ONCE(r->task != current || r->group != g))
+ 		return;
+@@ -122,6 +180,7 @@
+ 	if (g->drain && list_empty(&g->active)) {
+ 		complete(g->drain);
+ 	}
++	ka_unpin(g);
+ 	rt_mutex_unlock(&g->state);
+ 	preempt_enable();
+ }
+@@ -182,7 +241,11 @@
+ 	ka_apply(g, d, demand);
+ }
+ 
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++int ka_write_slow(struct ka_group *g, bool killable)
++#else
+ int ka_write(struct ka_group *g, bool killable)
++#endif
+ {
+ 	struct ka_drain d;
+ 	struct ka_bid bid;
+@@ -191,7 +254,10 @@
+ 	if (READ_ONCE(g->writer) == current)
+ 		return -EDEADLK;
+ 	rt_mutex_lock(&g->state);
+-	if (ka_registered(g)) {
++	ka_pin(g);
++	if ((IS_ENABLED(CONFIG_PROJ63_GROUP_SOLO) &&
++	     READ_ONCE(g->writer) == current) || ka_registered(g)) {
++		ka_unpin(g);
+ 		rt_mutex_unlock(&g->state);
+ 		return -EDEADLK;
+ 	}
+@@ -212,6 +278,7 @@
+ 				ka_bridge(g);
+ 			else
+ 				ka_reconcile(g);
++			ka_unpin(g);
+ 			rt_mutex_unlock(&g->state);
+ 			return ret;
+ 		}
+@@ -268,28 +335,71 @@
+ 	g->drain = NULL;
+ 	if (!ret)
+ 		WRITE_ONCE(g->writer, current);
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++	if (ret) {
++		up_write(&g->gate);
++		ka_unpin(g);
++	}
++#endif
+ 	rt_mutex_unlock(&g->state);
+ 	irq_work_sync(&d.changed);
++#ifndef CONFIG_PROJ63_GROUP_SOLO
+ 	if (ret)
+ 		up_write(&g->gate);
++#endif
+ 	return ret;
+ }
+ 
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++bool ka_try_write_slow(struct ka_group *g)
++#else
+ bool ka_try_write(struct ka_group *g)
++#endif
+ {
+ 	bool taken = false;
+ 
+ 	if (READ_ONCE(g->writer) == current || !rt_mutex_trylock(&g->state))
+ 		return false;
++	ka_pin(g);
+ 	if (list_empty(&g->active) && list_empty(&g->bids) &&
+ 	    down_write_trylock(&g->gate)) {
+ 		WRITE_ONCE(g->writer, current);
+ 		taken = true;
+ 	}
++	if (!taken)
++		ka_unpin(g);
+ 	rt_mutex_unlock(&g->state);
+ 	return taken;
+ }
+ 
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++void ka_write_end_slow(struct ka_group *g)
++{
++	rt_mutex_lock(&g->state);
++	if (!WARN_ON_ONCE(g->writer != current)) {
++		WRITE_ONCE(g->writer, NULL);
++		/* Keep fast admission closed through the gate handoff. */
++		up_write(&g->gate);
++		ka_unpin(g);
++	}
++	rt_mutex_unlock(&g->state);
++}
++
++void ka_downgrade(struct ka_group *g, struct ka_reader *r)
++{
++	if (WARN_ON_ONCE(r->task))
++		return;
++	rt_mutex_lock(&g->state);
++	ka_pin(g);	/* may materialize a still exclusive solo writer */
++	if (!WARN_ON_ONCE(g->writer != current)) {
++		ka_publish(g, r);
++		WRITE_ONCE(g->writer, NULL);
++		up_write(&g->gate);
++	}
++	ka_unpin(g);	/* convert the original write reference in place */
++	rt_mutex_unlock(&g->state);
++}
++#else
+ void ka_write_end(struct ka_group *g)
+ {
+ 	if (WARN_ON_ONCE(READ_ONCE(g->writer) != current))
+@@ -308,3 +418,4 @@
+ 	rt_mutex_unlock(&g->state);
+ 	up_write(&g->gate);
+ }
++#endif
+--- a/kernel/locking/rwsem.c
++++ b/kernel/locking/rwsem.c
+@@ -2201,6 +2201,32 @@
+ }
+ EXPORT_SYMBOL(__init_rwsem);
+ 
++#ifdef CONFIG_PROJ63_GROUP_SOLO
++#include <linux/proj63_group_rwsem.h>
++/*
++ * First contention only. state excludes all prior slow admissions and
++ * the exchange has prevented the exclusive owner from fast-unlocking.
++ * Install that same owner in the private, already initialized, empty
++ * gate before anyone can reach its PI wait tree. No proxy unlock, no
++ * change of ownership and no pointer tagging in rtmutex itself.
++ */
++void ka_adopt_writer(struct ka_group *g, struct task_struct *owner)
++{
++	struct rw_semaphore *sem = &g->gate;
++	struct rt_mutex_base *rtm = &sem->rwbase.rtmutex;
++	unsigned long flags;
++
++	lockdep_assert_held(&g->state);
++	raw_spin_lock_irqsave(&rtm->wait_lock, flags);
++	BUG_ON(READ_ONCE(rtm->owner) || rt_mutex_has_waiters(rtm) ||
++	       atomic_read(&sem->rwbase.readers) != READER_BIAS);
++	rt_mutex_set_owner(rtm, owner);
++	atomic_set(&sem->rwbase.readers, WRITER_BIAS);
++	rwsem_note_writer(sem, owner);
++	raw_spin_unlock_irqrestore(&rtm->wait_lock, flags);
++}
++#endif
++
+ static inline int rwsem_pi_read_lock(struct rw_semaphore *sem, unsigned int state)
+ {
+ 	int ret;

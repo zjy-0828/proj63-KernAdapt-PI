@@ -1,0 +1,33 @@
+﻿batch,boot,arm,category,reason,source
+A,1,N,中止,外部 make，整批终止，场景 18 后无完整主测数据,archive/interrupted-01/main/01-N.json
+B,1,N,clock,"max adjacent = 16441 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'sem_r.0', 'sem_r.1', 'sem_r.2', 'rw_w.0', 'rw_w.1', 'rw_w.2', 'rw_r.0', 'rw_r.1', 'rw_r.2']",projection/01-N.json.gz
+B,6,G,clock,"max adjacent = 9478 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'rw_w.0', 'rw_w.1', 'rw_w.2']",projection/06-G.json.gz
+B,10,Q,clock,"max adjacent = 9818 ns, ['mutex.0', 'mutex.1', 'mutex.2']",projection/10-Q.json.gz
+B,11,G,clock,"max adjacent = 11562 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'sem_r.0', 'sem_r.1', 'sem_r.2', 'rw_w.0', 'rw_w.1', 'rw_w.2', 'rw_r.0', 'rw_r.1', 'rw_r.2']",projection/11-G.json.gz
+B,13,X,clock,"max adjacent = 6633 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'sem_r.0', 'sem_r.1', 'sem_r.2', 'rw_w.0', 'rw_w.1', 'rw_w.2', 'rw_r.0', 'rw_r.1', 'rw_r.2']",projection/13-X.json.gz
+B,14,G,clock,"max adjacent = 10119 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'sem_r.2', 'rw_w.0', 'rw_w.1', 'rw_w.2', 'rw_r.0', 'rw_r.1']",projection/14-G.json.gz
+B,17,G,clock,"max adjacent = 9408 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'rw_w.0', 'rw_w.1', 'rw_w.2']",projection/17-G.json.gz
+B,20,Q,guard,RuntimeError: lost vCPU thread,projection/20-Q.json.gz
+B,20,Q,clock,"max adjacent = 8537 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_r.0', 'sem_r.1', 'sem_r.2', 'rw_r.0', 'rw_r.1', 'rw_r.2']",projection/20-Q.json.gz
+B,22,N,clock,"max adjacent = 11882 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'sem_r.0', 'sem_r.1', 'sem_r.2', 'rw_w.0', 'rw_w.1', 'rw_w.2', 'rw_r.0', 'rw_r.1', 'rw_r.2']",projection/22-N.json.gz
+B,27,G,clock,"max adjacent = 7384 ns, ['mutex.0', 'mutex.1', 'mutex.2']",projection/27-G.json.gz
+B,34,X,clock,"max adjacent = 9148 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'sem_r.0', 'sem_r.1', 'sem_r.2', 'rw_w.0', 'rw_w.1', 'rw_w.2', 'rw_r.0', 'rw_r.1', 'rw_r.2']",projection/34-X.json.gz
+B,35,N,clock,"max adjacent = 8857 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'sem_r.0', 'sem_r.1', 'sem_r.2', 'rw_w.0', 'rw_w.1', 'rw_w.2', 'rw_r.0', 'rw_r.1', 'rw_r.2']",projection/35-N.json.gz
+B,41,N,guard,RuntimeError: lost vCPU thread,projection/41-N.json.gz
+B,41,N,clock,"max adjacent = 13676 ns, ['mutex.0', 'mutex.1', 'mutex.2', 'sem_w.0', 'sem_w.1', 'sem_w.2', 'sem_r.0', 'sem_r.1', 'sem_r.2', 'rw_w.0', 'rw_w.1', 'rw_w.2', 'rw_r.0', 'rw_r.1', 'rw_r.2']",projection/41-N.json.gz
+regression,1,XK,regression,BUG: KCSAN: data-race in do_raw_write_lock / do_raw_write_unlock,raw/XK-1/serial.log.gz
+cost,1,D,live,RuntimeError: lost vCPU thread,raw/cost/complete.json
+cost,2,D,live,AssertionError: ,raw/cost/complete.json
+cost,3,D,live,RuntimeError: lost vCPU thread,raw/cost/complete.json
+cost,4,D,live,AssertionError: ,raw/cost/complete.json
+short,1,G,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,2,X,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,4,G,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,7,X,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,8,G,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,9,G,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,11,X,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,15,X,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,18,X,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,20,G,live,RuntimeError: lost vCPU thread,raw/short/complete.json
+short,21,G,live,RuntimeError: lost vCPU thread,raw/short/complete.json
