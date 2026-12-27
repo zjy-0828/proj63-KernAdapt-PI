@@ -11,11 +11,11 @@
 **参赛队伍**　`-xju-`<br>
 **团队成员**　周璟逸、李睿林、程杨旭辉
 
-**本届实现**　KernAdapt-PI 在 Linux 6.18（非 PREEMPT_RT）上为 `mutex`、`rwsem` 和线程态 `rwlock` 实现可由内核宏控制的优先级继承（PI）。高优先级任务阻塞时，内核沿等待链提升持锁者的优先级。等待取消或锁交接后，内核按剩余依赖恢复优先级。
+**KernAdapt-PI** 在 Linux 6.18（非 PREEMPT_RT）上为 `mutex`、`rwsem` 和线程态 `rwlock` 实现可由内核宏控制的优先级继承（PI）。高优先级任务阻塞时，内核沿跨锁等待链提升持锁者的优先级。等待取消或锁交接后，内核按剩余依赖恢复优先级。
 
 **可睡眠 rwlock 与 UDF 接入**　我们将 Linux UDF 文件系统的[凭据锁 `s_cred_lock`](tests/proj63/stage3/review/review.patch#L35) 迁移到显式线程态接口。开启 [`CONFIG_PROJ63_RWLOCK_PI`](tests/proj63/stage3/review/review.patch#L319) 后，读写者可在等锁时睡眠，关闭时使用原生自旋后端。IRQ、BH 和未迁移的调用点保留原有语义。
 
-**[团队原作与本届增量](docs/原作与本届增量说明.md)**　LockCoop、LockBoost、LockNest 和控制面来自团队前期原创项目 KernAdapt。本届新增跨锁传递与撤销、读者登记和写者预约，并让调度器在追加时间片或选择交接 CPU 前核对锁与任务身份。
+**[团队原创贡献](docs/原作与本届增量说明.md)**　我们自主设计了 LockCoop、LockBoost、LockNest 和自适应控制面。在内核锁层，我们实现了双槽读者登记和写者预约。调度器依据实际等待关系为持锁者追加时间片、为接锁者选择 CPU。
 
 ## 作品展示
 
@@ -111,7 +111,7 @@ proj63-KernAdapt-PI/
 └── README.md       项目首页
 ```
 
-[技术参考](docs/KernAdapt-PI-技术报告.md)　·　[模块来源与本届贡献](docs/原作与本届增量说明.md)　·　[团队分工与 AI 使用说明](docs/AI辅助开发说明.md)　·　[署名与许可](docs/NOTICE.md)
+[技术参考](docs/KernAdapt-PI-技术报告.md)　·　[模块来源与技术贡献](docs/原作与本届增量说明.md)　·　[团队分工与 AI 使用说明](docs/AI辅助开发说明.md)　·　[署名与许可](docs/NOTICE.md)
 
 ## 社区贡献
 
